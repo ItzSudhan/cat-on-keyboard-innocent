@@ -207,7 +207,10 @@ FONT = {
     "d": ["00001", "00001", "01111", "10001", "10001", "10001", "01111"],
     "e": ["00000", "00000", "01110", "10001", "11111", "10000", "01111"],
     "f": ["00110", "01001", "01000", "11110", "01000", "01000", "01000"],
-    "g": ["00000", "01111", "10001", "10001", "01111", "00001", "01110"],
+    "g": ["00000", "00000", "01111", "10001", "01111", "00001", "11110"],
+    "D": ["11110", "10001", "10001", "10001", "10001", "10001", "11110"],
+    "O": ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
+    "G": ["01110", "10001", "10000", "10111", "10001", "10001", "01111"],
     "h": ["10000", "10000", "11110", "10001", "10001", "10001", "10001"],
     "i": ["00100", "00000", "01100", "00100", "00100", "00100", "01110"],
     "j": ["00010", "00000", "00110", "00010", "00010", "10010", "01100"],
@@ -305,21 +308,22 @@ def glow_text(x, y, s, px, col=GREEN, glow=GLOW):
 
 def screen_text():
     px = 6
-    lh = 60
-    x0, y0 = 82, 92
+    lh = 56
+    x0, y0 = 82, 86
     lines = [
         "asdfjkl;;;;;;",
         "jjjjjjjjjjjjj",
-        "fghfghffffff",
+        "dfdfdfffffff",
         ";;;;;;;mmmmmm",
         "kkkk]]]]]]]]",
     ]
     for i, s in enumerate(lines):
         glow_text(x0, y0 + i * lh, s, px)
     # the alibi, typed last, in white
-    y = y0 + 5 * lh + 6
-    end = glow_text(x0, y, "- the dog", px, hexc("#ffffff"), hexc("#9fffc4"))
-    rect(end + 4, y, end + 4 + 5 * px, y + 7 * px, "#ffffff")  # cursor
+    y = y0 + 5 * lh + 8
+    glow_text(x0, y, "it was the DOG", px, hexc("#ffffff"), hexc("#9fffc4"))
+    y += lh
+    rect(x0, y, x0 + 5 * px, y + 7 * px, "#ffffff")  # cursor
 
 
 def keyboard():
@@ -381,12 +385,11 @@ def cat():
     head = ellipse_pts(772, 360, 170, 142)
     ear_l = [(632, 300), (628, 150), (738, 236)]
     ear_r = [(806, 232), (916, 150), (912, 300)]
-    leg = rrect_pts(700, 760, 770, 935, 32)
     # outlines
-    for shp in (body, haunch, leg):
+    for shp in (body, haunch):
         polyline(shp, O * 2, INK, closed=True)
     # fills
-    for shp in (body, haunch, leg):
+    for shp in (body, haunch):
         fill_poly(shp, ORANGE)
     # chest bib
     ellipse(760, 640, 82, 120, CREAM)
@@ -394,9 +397,17 @@ def cat():
     for k in range(3):
         y = 600 + k * 50
         line(915, y, 960, y + 14, 15, DARK)
-    ellipse(735, 925, 42, 20, CREAM)  # front foot sitting on keys
-    line(722, 918, 722, 935, 4, INK)
-    line(744, 918, 744, 935, 4, INK)
+    # second front leg, planted on the keys
+    leg = rrect_pts(712, 730, 786, 930, 34)
+    polyline(leg, O * 2, INK, closed=True)
+    fill_poly(leg, ORANGE)
+    ellipse(760, 640, 82, 120, CREAM)  # bib overlaps the top of the leg
+    ellipse(749, 905, 46 + O, 26 + O, INK)
+    ellipse(749, 905, 46, 26, CREAM)
+    for dx in (-15, 15):
+        line(749 + dx, 890, 749 + dx, 918, 4, INK)
+    line(740, 800, 770, 806, 10, DARK)
+    line(740, 840, 770, 846, 10, DARK)
 
     # ---- arm reaching to the keys (paw still on them)
     arm = bezier((700, 620), (640, 660), (600, 720), (560, 800), 30)
@@ -413,7 +424,7 @@ def cat():
     for ang in (200, 230, 260, 290, 320):
         a = math.radians(ang)
         line(552 + math.cos(a) * 82, 812 + math.sin(a) * 58,
-             552 + math.cos(a) * 112, 812 + math.sin(a) * 82, 7, "#ffffff")
+             552 + math.cos(a) * 112, 812 + math.sin(a) * 82, 7, INK)
 
     # ---- head
     for shp in (head, ear_l, ear_r):
@@ -459,28 +470,67 @@ def cat():
     for dy, ang in ((-8, -0.18), (10, 0.0), (28, 0.18)):
         for side in (-1, 1):
             x0 = 772 + side * 70
-            pts = [(x0, 430 + dy), (x0 + side * 130, 430 + dy + 130 * ang * side * side)]
+            ln = 130 if side > 0 else 104
+            pts = [(x0, 430 + dy), (x0 + side * ln, 430 + dy + ln * ang)]
             line(pts[0][0], pts[0][1], pts[1][0], pts[1][1], 4, INK)
 
     # sweat drop (caught!)
-    drop = [(630, 200)] + ellipse_pts(622, 238, 20, 24, 0, 40, -0.35, math.pi + 0.35)[::-1][::-1]
-    drop = [(632, 196)] + [p for p in ellipse_pts(624, 240, 20, 24, 0, 40)
-                           if p[1] > 226]
-    drop.sort(key=lambda p: math.atan2(p[1] - 240, p[0] - 624))
-    drop = [(630, 194)] + drop
+    drop = []
+    for i in range(60):
+        t = 2 * math.pi * i / 60
+        drop.append((624 + 21 * math.sin(t) * math.sin(t / 2), 226 - 30 * math.cos(t)))
     polyline(drop, 8, INK, closed=True)
     fill_poly(drop, "#8fd3ff")
     ellipse(616, 244, 5, 8, "#ffffff")
 
     # whistle notes
-    note(905, 470, 1.0)
-    note(962, 400, 0.8)
+    note(958, 262, 0.95)
+    note(944, 112, 0.75)
 
 
 def note(x, y, s):
     ellipse(x, y, 17 * s, 12 * s, INK, rot=-0.4)
     line(x + 14 * s, y - 4 * s, x + 14 * s, y - 62 * s, 7 * s, INK, cap=False)
     fill_poly([(x + 10 * s, y - 64 * s), (x + 36 * s, y - 50 * s), (x + 36 * s, y - 38 * s), (x + 17 * s, y - 48 * s)], INK)
+
+
+def dog():
+    """The framed party: peeks in from the corner, reading the screen."""
+    O = 8
+    FUR = hexc("#e9d3b0")
+    EAR = hexc("#8a5a36")
+    cx, cy = 150, 965
+    head = ellipse_pts(cx, cy, 104, 92)
+    ear_l = ellipse_pts(cx - 98, cy + 10, 34, 70, rot=0.35)
+    ear_r = ellipse_pts(cx + 98, cy + 10, 34, 70, rot=-0.35)
+    for shp in (head, ear_l, ear_r):
+        polyline(shp, O * 2, INK, closed=True)
+    fill_poly(head, FUR)
+    fill_poly(ear_l, EAR)
+    fill_poly(ear_r, EAR)
+    # eyes looking up at the screen
+    for ex in (cx - 38, cx + 38):
+        ellipse(ex, cy - 22, 22, 25, "#ffffff")
+        polyline(ellipse_pts(ex, cy - 22, 22, 25, n=48), 6, INK, closed=True)
+        circle(ex + 2, cy - 33, 12, "#1c120d")
+        circle(ex - 2, cy - 37, 4, "#ffffff")
+    # worried brows
+    line(cx - 58, cy - 62, cx - 22, cy - 72, 8, INK)
+    line(cx + 22, cy - 72, cx + 58, cy - 62, 8, INK)
+    # nose and dropped jaw
+    ellipse(cx, cy + 18, 22, 15, INK)
+    circle(cx - 6, cy + 13, 4, "#ffffff")
+    ellipse(cx, cy + 58, 20, 20, INK)
+    ellipse(cx, cy + 64, 12, 10, PINK)
+    # the question mark
+    qx, qy = cx + 118, cy - 150
+    hook = [(qx - 26 + 26 * math.cos(t) + 26, qy - 40 + 30 * math.sin(t))
+            for t in [math.pi * (1.0 + 1.5 * i / 24) for i in range(25)]]
+    hook += bezier(hook[-1], (qx + 10, qy - 2), (qx, qy - 2), (qx, qy + 14), 12)[1:]
+    polyline(hook, 30, "#ffffff")
+    circle(qx, qy + 46, 17, "#ffffff")
+    polyline(hook, 17, INK)
+    circle(qx, qy + 46, 11, INK)
 
 
 def screen_light_on_cat():
@@ -495,6 +545,7 @@ def main():
     screen_text()
     keyboard()
     cat()
+    dog()
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     os.makedirs(out_dir, exist_ok=True)
     w, h, planes = C.downsample(SS)
